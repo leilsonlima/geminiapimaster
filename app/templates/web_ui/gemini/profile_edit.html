@@ -1,0 +1,315 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Editar' if profile else 'Novo' }} Perfil de IA{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        
+        <nav aria-label="breadcrumb" class="mb-4">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('gemini_ui.list_profiles') }}">Perfis de IA</a></li>
+                <li class="breadcrumb-item active">{{ 'Editar' if profile else 'Novo Perfil' }}</li>
+            </ol>
+        </nav>
+
+        <form method="POST" class="needs-validation">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="row">
+                <div class="col-md-7">
+                    <div class="card shadow-sm border-0 mb-4">
+                        <div class="card-header bg-white py-3 border-0">
+                            <h5 class="fw-bold mb-0"><i class="fas fa-id-card me-2 text-primary"></i>Identificação e Conexão</h5>
+                        </div>
+                        <div class="card-body p-4 pt-0">
+                            <div class="mb-3">
+                                <label for="name" class="form-label fw-bold small">Nome do Perfil (Slug)</label>
+                                <input type="text" class="form-control" id="name" name="name" 
+                                       value="{{ profile.name if profile else '' }}" placeholder="ex: gemini-1.5-flash-analista" required>
+                                <div class="form-text small">Use este nome ao chamar a API via código.</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="description" class="form-label fw-bold small">Descrição</label>
+                                <input type="text" class="form-control" id="description" name="description" 
+                                       value="{{ profile.description if profile else '' }}">
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="connection_type" class="form-label fw-bold small">Tipo de Conexão</label>
+                                    <select class="form-select" id="connection_type" name="connection_type" onchange="toggleConnectionFields()">
+                                        <option value="official_api" {{ 'selected' if profile and profile.connection_type.value == 'official_api' }}>API Oficial</option>
+                                        <option value="web_client" {{ 'selected' if profile and profile.connection_type.value == 'web_client' }}>Web Client (Não Oficial)</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6 mb-3 d-flex align-items-end">
+                                    <div class="form-check form-switch mb-2">
+                                        <input class="form-check-input" type="checkbox" id="is_active" name="is_active" {{ 'checked' if not profile or profile.is_active }}>
+                                        <label class="form-check-label fw-bold small" for="is_active">Perfil Ativo</label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="alert alert-secondary mt-1 p-3 small border-0 shadow-sm" id="info_box">
+                                <div id="info_api" style="display: none;">
+                                    <i class="fas fa-info-circle text-primary me-1"></i>
+                                    <strong>API Oficial:</strong> O método mais estável. Requer uma chave oficial gratuita ou paga gerada no Google AI Studio. 
+                                    <br><a href="https://aistudio.google.com/app/apikey" target="_blank" class="fw-bold mt-1 d-inline-block text-decoration-none"><i class="fas fa-external-link-alt"></i> Obter API Key</a>
+                                </div>
+                                <div id="info_web" style="display: none;">
+                                    <i class="fas fa-info-circle text-warning me-1"></i>
+                                    <strong>Web Client (Gratuito):</strong> Utiliza a interface web do Gemini gratuitamente. Para configurar:
+                                    <ol class="mb-0 ps-3 mt-2 text-dark">
+                                        <li>Abra o <a href="https://gemini.google.com" target="_blank" class="fw-bold">Gemini Web</a> em uma <strong>Janela Anônima</strong>.</li>
+                                        <li>Faça login com uma conta Google.</li>
+                                        <li>Use a extensão <strong>Cookie-Editor</strong> para exportar todos os cookies como <strong>JSON</strong>.</li>
+                                        <li>Cole o JSON na aba de "Sessões e Cookies" do menu lateral e selecione-o abaixo.</li>
+                                    </ol>
+                                </div>
+                            </div>
+
+                            <div id="section_api_key" class="mb-3 mt-3">
+                                <label for="api_key" class="form-label fw-bold small text-primary mb-1">Google API Key</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light border-end-0"><i class="fas fa-key"></i></span>
+                                    <input type="password" class="form-control border-start-0" id="api_key" name="api_key" 
+                                           value="{{ profile.api_key if profile else '' }}" placeholder="AIzaSy...">
+                                </div>
+                            </div>
+
+                            <div id="section_web_cookie" class="mb-3 mt-3" style="display: none;">
+                                <label for="cookie_id" class="form-label fw-bold small text-warning mb-1">Sessão de Cookie Web</label>
+                                <select class="form-select" id="cookie_id" name="cookie_id">
+                                    <option value="">Selecione um Cookie Cadastrado...</option>
+                                    {% for cookie in cookies %}
+                                    <option value="{{ cookie.id }}" {{ 'selected' if profile and profile.cookie_id == cookie.id }}>{{ cookie.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card shadow-sm border-0 mb-4">
+                        <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+                            <h5 class="fw-bold mb-0"><i class="fas fa-terminal me-2 text-primary"></i>Instrução de Sistema</h5>
+                            
+                            <div class="text-end">
+                                <div class="form-check form-switch d-inline-block m-0">
+                                    <input class="form-check-input" type="checkbox" id="enable_context_caching" name="enable_context_caching" {{ 'checked' if profile and profile.enable_context_caching }}>
+                                    <label class="form-check-label small fw-bold" for="enable_context_caching">Context Caching</label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-body p-4 pt-0">
+                            <div class="form-text text-end mt-0 mb-3" style="font-size: 0.70rem;">
+                                Salva o contexto na memória do Google (>32k tokens) para otimizar custo e velocidade em envios grandes e repetitivos.
+                            </div>
+
+                            <textarea class="form-control font-monospace small" name="system_instruction" rows="10" 
+                                      placeholder="Ex: Você é um assistente especializado em análise de dados financeiros...">{{ profile.system_instruction if profile else '' }}</textarea>
+                            <div class="form-text small mt-2">Dica: Use <code>$PROJECT_NAME</code> para injetar o nome do sistema automaticamente.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-5">
+                    <div class="card shadow-sm border-0 mb-4">
+                        <div class="card-header bg-white py-3 border-0">
+                            <h5 class="fw-bold mb-0"><i class="fas fa-sliders-h me-2 text-primary"></i>Parâmetros do Modelo</h5>
+                        </div>
+                        <div class="card-body p-4 pt-0">
+                            
+                            <div class="mb-3">
+                                <label class="form-label fw-bold small mb-1">Modelo Gemini</label>
+                                <div class="form-text mt-0 mb-2" style="font-size: 0.70rem; line-height: 1.2;">
+                                    Nome identificador da IA. Insira a API Key ao lado e clique na lupa para listar as IAs disponíveis.
+                                </div>
+                                <div class="input-group">
+                                    <input type="text" class="form-control" name="model_name" id="modelNameInput" list="gemini_models_list"
+                                           value="{{ profile.model_name if profile else 'gemini-1.5-pro' }}" required>
+                                    <button type="button" class="btn btn-primary px-3" id="btnFetchModels" title="Listar modelos disponíveis online">
+                                        <i class="fas fa-search"></i>
+                                    </button>
+                                </div>
+                                <datalist id="gemini_models_list">
+                                    <option value="gemini-1.5-pro">Gemini 1.5 Pro</option>
+                                    <option value="gemini-1.5-flash">Gemini 1.5 Flash</option>
+                                    <option value="gemini-2.0-flash-exp">Gemini 2.0 Flash Exp</option>
+                                </datalist>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-6 mb-3">
+                                    <label class="form-label fw-bold small mb-1">Temperatura</label>
+                                    <div class="form-text mt-0 mb-2" style="font-size: 0.70rem; line-height: 1.2;">
+                                        Controla a criatividade da resposta (0.0 a 2.0). Baixo = Exato, Alto = Criativo.
+                                    </div>
+                                    <input type="number" step="0.1" class="form-control" name="temperature" value="{{ profile.temperature if profile else 1.0 }}">
+                                </div>
+                                <div class="col-6 mb-3">
+                                    <label class="form-label fw-bold small mb-1">Max Tokens</label>
+                                    <div class="form-text mt-0 mb-2" style="font-size: 0.70rem; line-height: 1.2;">
+                                        Limite de texto de <b>retorno</b> gerado. Ex: 8192 para flash, 65536 para o pro.
+                                    </div>
+                                    <input type="number" class="form-control" name="max_output_tokens" value="{{ profile.max_output_tokens if profile and profile.max_output_tokens is not none else '' }}" placeholder="Ex: 8192">
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-6 mb-3">
+                                    <label class="form-label fw-bold small mb-1">Top P</label>
+                                    <div class="form-text mt-0 mb-2" style="font-size: 0.70rem; line-height: 1.2;">
+                                        Probabilidade de escolha de vocabulário. Menor foca em palavras comuns.
+                                    </div>
+                                    <input type="number" step="0.01" class="form-control" name="top_p" value="{{ profile.top_p if profile and profile.top_p is not none else '' }}" placeholder="Ex: 0.95">
+                                </div>
+                                <div class="col-6 mb-3">
+                                    <label class="form-label fw-bold small mb-1">Top K</label>
+                                    <div class="form-text mt-0 mb-2" style="font-size: 0.70rem; line-height: 1.2;">
+                                        Limita o modelo às "K" melhores palavras a cada sílaba. Ex: 40 ou 64.
+                                    </div>
+                                    <input type="number" class="form-control" name="top_k" value="{{ profile.top_k if profile and profile.top_k is not none else '' }}" placeholder="Ex: 64">
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-bold small mb-1">Formato de Resposta</label>
+                                <div class="form-text mt-0 mb-2" style="font-size: 0.70rem; line-height: 1.2;">
+                                    Força a IA a devolver a resposta em um formato específico, útil para integrações.
+                                </div>
+                                <select class="form-select" name="response_mime_type">
+                                    <option value="text/plain" {{ 'selected' if not profile or profile.response_mime_type == 'text/plain' }}>Texto Puro (text/plain)</option>
+                                    <option value="application/json" {{ 'selected' if profile and profile.response_mime_type == 'application/json' }}>JSON Estruturado</option>
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-bold small mb-1">Sequências de Parada</label>
+                                <div class="form-text mt-0 mb-2" style="font-size: 0.70rem; line-height: 1.2;">
+                                    Se a IA gerar qualquer um destes termos, ela para de escrever na hora.
+                                </div>
+                                <input type="text" class="form-control" name="stop_sequences" value="{{ profile.stop_sequences if profile and profile.stop_sequences else '' }}" placeholder="Ex: Fim, Parar">
+                            </div>
+                            
+                            <hr>
+                            <h6 class="fw-bold small mb-3">Níveis de Segurança (Safety)</h6>
+                            {% set safety_fields = [
+                                ('safety_harassment', 'Assédio', profile.safety_harassment.value if profile and profile.safety_harassment else 'BLOCK_NONE'),
+                                ('safety_hate_speech', 'Discurso de Ódio', profile.safety_hate_speech.value if profile and profile.safety_hate_speech else 'BLOCK_NONE'),
+                                ('safety_sexually_explicit', 'Conteúdo Explícito', profile.safety_sexually_explicit.value if profile and profile.safety_sexually_explicit else 'BLOCK_NONE'),
+                                ('safety_dangerous_content', 'Conteúdo Perigoso', profile.safety_dangerous_content.value if profile and profile.safety_dangerous_content else 'BLOCK_NONE'),
+                                ('safety_civic_integrity', 'Integridade Cívica', profile.safety_civic_integrity.value if profile and profile.safety_civic_integrity is defined and profile.safety_civic_integrity else 'BLOCK_NONE')
+                            ] %}
+
+                            {% for field, label, current_val in safety_fields %}
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label class="small text-muted">{{ label }}</label>
+                                <select name="{{ field }}" class="form-select form-select-sm w-50">
+                                    <option value="BLOCK_NONE" {{ 'selected' if current_val == 'BLOCK_NONE' }}>Nenhum</option>
+                                    <option value="BLOCK_ONLY_HIGH" {{ 'selected' if current_val == 'BLOCK_ONLY_HIGH' }}>Apenas Alta</option>
+                                    <option value="BLOCK_MEDIUM_AND_ABOVE" {{ 'selected' if current_val == 'BLOCK_MEDIUM_AND_ABOVE' }}>Média+</option>
+                                    <option value="BLOCK_LOW_AND_ABOVE" {{ 'selected' if current_val == 'BLOCK_LOW_AND_ABOVE' }}>Baixa+</option>
+                                </select>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="sticky-top" style="top: 5rem; z-index: 1;">
+                        <button type="submit" class="btn btn-primary w-100 py-3 shadow fw-bold">
+                            <i class="fas fa-save me-2"></i>Salvar Configurações
+                        </button>
+                        <a href="{{ url_for('gemini_ui.list_profiles') }}" class="btn btn-link w-100 text-muted mt-2">Cancelar</a>
+                    </div>
+                </div>
+            </div>
+        </form>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function toggleConnectionFields() {
+        const type = document.getElementById('connection_type').value;
+        const apiSection = document.getElementById('section_api_key');
+        const webSection = document.getElementById('section_web_cookie');
+        const fetchBtn = document.getElementById('btnFetchModels');
+        
+        const infoApi = document.getElementById('info_api');
+        const infoWeb = document.getElementById('info_web');
+
+        if (type === 'official_api') {
+            apiSection.style.display = 'block';
+            webSection.style.display = 'none';
+            infoApi.style.display = 'block';
+            infoWeb.style.display = 'none';
+            if (fetchBtn) fetchBtn.disabled = false;
+        } else {
+            apiSection.style.display = 'none';
+            webSection.style.display = 'block';
+            infoApi.style.display = 'none';
+            infoWeb.style.display = 'block';
+            if (fetchBtn) fetchBtn.disabled = true;
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        // Aplica o estado inicial
+        toggleConnectionFields();
+
+        // LÓGICA DE BUSCA DE MODELOS (LUPA)
+        const btnFetch = document.getElementById('btnFetchModels');
+        if (btnFetch) {
+            btnFetch.addEventListener('click', function() {
+                const apiKey = document.getElementById('api_key').value;
+                const btn = this;
+                const datalist = document.getElementById('gemini_models_list');
+                const csrfToken = document.querySelector('input[name="csrf_token"]').value;
+                
+                if(!apiKey) { 
+                    alert('Por favor, insira a API Key no quadro "Identificação e Conexão" para poder listar os modelos na nuvem.'); 
+                    return; 
+                }
+                
+                const originalIcon = btn.innerHTML;
+                btn.disabled = true; 
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+
+                fetch("{{ url_for('gemini_ui.list_models_api') }}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json', 
+                        'X-CSRFToken': csrfToken
+                    }, 
+                    body: JSON.stringify({api_key: apiKey})
+                })
+                .then(r => r.json())
+                .then(data => {
+                    if(data.success) {
+                        datalist.innerHTML = '';
+                        data.models.forEach(m => {
+                            const opt = document.createElement('option');
+                            opt.value = m.id; 
+                            opt.innerHTML = m.display_name;
+                            datalist.appendChild(opt);
+                        });
+                        alert(`Sucesso! ${data.models.length} modelos Gemini foram carregados e atualizados da sua conta. Clique na seta do campo para selecioná-los.`);
+                        document.getElementById('modelNameInput').focus();
+                    } else {
+                        alert("Erro ao buscar modelos: " + data.error);
+                    }
+                })
+                .catch(err => alert("Falha de conexão: " + err))
+                .finally(() => { 
+                    btn.disabled = false; 
+                    btn.innerHTML = originalIcon; 
+                });
+            });
+        }
+    });
+</script>
+{% endblock %}

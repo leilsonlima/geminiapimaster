@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}Gerenciar Clientes da API{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-0">Clientes do Gateway</h2>
+        <p class="text-muted">Aplicações e desenvolvedores autorizados</p>
+    </div>
+    <a href="{{ url_for('admin_ui.create_client') }}" class="btn btn-primary shadow-sm">
+        <i class="fas fa-plus-circle me-2"></i>Novo Cliente
+    </a>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow-sm border-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light text-muted small text-uppercase">
+                        <tr>
+                            <th class="ps-4">Nome do Cliente</th>
+                            <th>Contato</th>
+                            <th>Rate Limit</th>
+                            <th>Cota Mensal</th>
+                            <th>Status</th>
+                            <th>Criado em</th>
+                            <th class="pe-4 text-end">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for client in clients %}
+                        <tr>
+                            <td class="ps-4">
+                                <div class="d-flex align-items-center">
+                                    <div class="avatar-sm bg-primary-subtle text-primary rounded-circle me-3 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
+                                        <i class="fas fa-app-indicator small"></i>
+                                    </div>
+                                    <span class="fw-bold">{{ client.name }}</span>
+                                </div>
+                            </td>
+                            <td>
+                                <small class="text-muted">{{ client.email or 'N/A' }}</small>
+                            </td>
+                            <td>
+                                <span class="badge bg-info-subtle text-info border border-info-subtle">
+                                    {{ client.requests_per_minute }} req/min
+                                </span>
+                            </td>
+                            <td>
+                                {% if client.max_monthly_tokens %}
+                                    <small>{{ client.max_monthly_tokens }} tokens</small>
+                                {% else %}
+                                    <span class="text-muted small">Ilimitado</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if client.is_active %}
+                                    <span class="badge bg-success">Ativo</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">Inativo</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <small class="text-muted">{{ client.created_at.strftime('%d/%m/%Y') }}</small>
+                            </td>
+                            <td class="pe-4 text-end">
+                                <div class="btn-group shadow-sm">
+                                    <a href="{{ url_for('admin_ui.manage_client_keys', client_id=client.id) }}" class="btn btn-sm btn-white border" title="Gerenciar Chaves de API">
+                                        <i class="fas fa-key text-warning"></i>
+                                    </a>
+                                    <a href="{{ url_for('admin_ui.edit_client', client_id=client.id) }}" class="btn btn-sm btn-white border" title="Editar Limites">
+                                        <i class="fas fa-edit text-primary"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center py-5 text-muted">
+                                <i class="fas fa-user-friends fa-3x mb-3 d-block opacity-25"></i>
+                                Nenhum cliente cadastrado. Comece criando um acesso para sua primeira aplicação.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

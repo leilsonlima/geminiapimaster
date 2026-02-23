@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}Configuração Inicial{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center" style="min-height: 75vh;">
+    <div class="col-md-6 col-lg-5">
+        
+        <div class="card shadow-lg border-0">
+            <div class="card-header bg-dark text-white text-center py-4">
+                <h3 class="mb-0"><i class="fas fa-user-shield me-2 text-primary"></i>Setup do Administrador</h3>
+                <p class="mb-0 text-muted small mt-2">Defina sua conta mestre para gerenciar o Gemini API Master</p>
+            </div>
+            
+            <div class="card-body p-4 p-md-5">
+                <form method="POST" action="{{ url_for('auth.setup') }}" class="needs-validation">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <div class="mb-4">
+                        <label for="username" class="form-label fw-bold">Nome de Usuário</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white"><i class="fas fa-user text-muted"></i></span>
+                            <input type="text" class="form-control" id="username" name="username" placeholder="Ex: admin_master" required>
+                        </div>
+                        <div class="form-text small text-muted">Nome usado para identificação no painel.</div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="email" class="form-label fw-bold">E-mail do Administrador</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white"><i class="fas fa-envelope text-muted"></i></span>
+                            <input type="email" class="form-control" id="email" name="email" placeholder="admin@seudominio.com" required>
+                        </div>
+                        <div class="form-text small text-muted">Usado para login e notificações críticas.</div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="password" class="form-label fw-bold">Senha Mestra</label>
+                            <input type="password" class="form-control" id="password" name="password" minlength="8" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="password_confirm" class="form-label fw-bold">Confirmar Senha</label>
+                            <input type="password" class="form-control" id="password_confirm" name="password_confirm" minlength="8" required>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info py-2 px-3 small border-0 bg-light">
+                        <i class="fas fa-info-circle me-1"></i> Use uma senha forte com no mínimo 8 caracteres.
+                    </div>
+
+                    <div class="mt-4">
+                        <button type="submit" class="btn btn-primary w-100 py-3 fw-bold shadow-sm">
+                            <i class="fas fa-check-circle me-2"></i>Finalizar Instalação
+                        </button>
+                    </div>
+                </form>
+            </div>
+            
+            <div class="card-footer bg-light text-center py-3">
+                <small class="text-danger fw-bold">
+                    <i class="fas fa-exclamation-triangle me-1"></i> Atenção: Esta página ficará inacessível após o setup.
+                </small>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Validação simples de match de senha no lado do cliente
+    document.querySelector('form').addEventListener('submit', function(e) {
+        const pass = document.getElementById('password').value;
+        const conf = document.getElementById('password_confirm').value;
+        if (pass !== conf) {
+            e.preventDefault();
+            alert('As senhas não conferem. Por favor, verifique.');
+        }
+    });
+</script>
+{% endblock %}

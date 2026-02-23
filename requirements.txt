@@ -1,0 +1,32 @@
+# Core Framework & Interface
+Flask==3.0.3
+Flask-SQLAlchemy==3.1.1
+Flask-Migrate==4.0.7
+Flask-WTF==1.2.1
+Flask-Login==0.6.3
+Flask-Bcrypt==1.0.1
+WTForms==3.1.2
+
+# Google Gemini & AI (NOVO SDK)
+google-genai>=0.2.2
+google-auth==2.29.0
+markdown==3.6
+
+# Database Drivers (MySQL/MariaDB & SQLite support)
+pymysql==1.1.0
+cryptography==42.0.5
+
+# Async Tasks & Caching
+celery==5.4.0
+redis==5.0.4
+
+# Utilities & Security
+requests==2.31.0
+python-dotenv==1.0.1
+bleach==6.1.0
+Werkzeug==3.0.3
+pytz==2024.1
+
+# Production Server
+gunicorn==22.0.0
+gevent==24.2.1

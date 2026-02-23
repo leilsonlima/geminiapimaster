@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block title %}Chaves de API - {{ client.name }}{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('admin_ui.list_clients') }}">Clientes</a></li>
+            <li class="breadcrumb-item active">{{ client.name }}</li>
+            <li class="breadcrumb-item active" aria-current="page">Chaves de API</li>
+        </ol>
+    </nav>
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h2 class="fw-bold mb-0">Gerenciar Credenciais</h2>
+            <p class="text-muted">Chaves de acesso para a aplicação <strong>{{ client.name }}</strong></p>
+        </div>
+        <button type="button" class="btn btn-primary shadow-sm" data-bs-toggle="modal" data-bs-target="#newKeyModal">
+            <i class="fas fa-key me-2"></i>Gerar Nova Chave
+        </button>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow-sm border-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light text-muted small text-uppercase">
+                        <tr>
+                            <th class="ps-4">Identificador</th>
+                            <th>Token / Chave</th>
+                            <th>Status</th>
+                            <th>Último Uso</th>
+                            <th>Criada em</th>
+                            <th class="pe-4 text-end">Ação</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for key in keys %}
+                        <tr>
+                            <td class="ps-4">
+                                <span class="fw-bold">{{ key.name }}</span>
+                            </td>
+                            <td>
+                                <div class="input-group input-group-sm" style="max-width: 300px;">
+                                    <input type="text" class="form-control bg-light font-monospace small" value="{{ key.token }}" readonly id="key-{{ key.id }}">
+                                    <button class="btn btn-outline-secondary" type="button" onclick="copyToClipboard('key-{{ key.id }}')">
+                                        <i class="fas fa-copy"></i>
+                                    </button>
+                                </div>
+                            </td>
+                            <td>
+                                {% if key.is_active %}
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle">Ativa</span>
+                                {% else %}
+                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Revogada</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <small class="text-muted">
+                                    {{ key.last_used_at.strftime('%d/%m/%Y %H:%M') if key.last_used_at else 'Nunca usada' }}
+                                </small>
+                            </td>
+                            <td>
+                                <small class="text-muted">{{ key.created_at.strftime('%d/%m/%Y') }}</small>
+                            </td>
+                            <td class="pe-4 text-end">
+                                {% if key.is_active %}
+                                <form method="POST" action="{{ url_for('admin_ui.manage_client_keys', client_id=client.id) }}" onsubmit="return confirm('Tem certeza que deseja revogar esta chave? O acesso será interrompido imediatamente.')">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="action" value="revoke">
+                                    <input type="hidden" name="key_id" value="{{ key.id }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                        <i class="fas fa-ban me-1"></i>Revogar
+                                    </button>
+                                </form>
+                                {% else %}
+                                <span class="text-muted small italic">Inativada</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="newKeyModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form method="POST" action="{{ url_for('admin_ui.manage_client_keys', client_id=client.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="create">
+                
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title fw-bold">Gerar Credencial</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label for="key_name" class="form-label fw-bold small">Nome Identificador</label>
+                        <input type="text" class="form-control" id="key_name" name="key_name" placeholder="Ex: Chave Mobile App v2" required>
+                        <div class="form-text small">Use um nome que facilite identificar onde esta chave será usada.</div>
+                    </div>
+                    <div class="alert alert-warning small mb-0">
+                        <i class="fas fa-exclamation-triangle me-2"></i>A nova chave começará com o prefixo <code>gm_</code> e será exibida na lista após a criação.
+                    </div>
+                </div>
+                <div class="modal-footer bg-light border-0">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Confirmar e Gerar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function copyToClipboard(elementId) {
+        const copyText = document.getElementById(elementId);
+        copyText.select();
+        copyText.setSelectionRange(0, 99999); // Para dispositivos móveis
+        navigator.clipboard.writeText(copyText.value).then(() => {
+            alert("Chave copiada para a área de transferência!");
+        });
+    }
+</script>
+{% endblock %}

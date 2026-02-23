@@ -1,0 +1,21 @@
+# ==============================================================================
+# Ignorados no build da imagem Docker
+# ==============================================================================
+.git
+.gitignore
+.env
+.env.example
+venv/
+env/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+logs/
+.pytest_cache/
+htmlcov/
+*.db
+*.sqlite3
+docker-compose.yml
+docker-compose.override.yml
+README.md

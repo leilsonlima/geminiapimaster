@@ -1,0 +1,32 @@
+<div class="d-flex justify-content-start mb-4 msg-wrapper animate__animated animate__fadeIn" id="msg-{{ message.id if message else 'temp' }}">
+    <div class="me-2 mt-auto d-none d-sm-block">
+        <div class="bg-warning rounded-circle d-flex align-items-center justify-content-center text-dark fw-bold shadow-sm" style="width: 35px; height: 35px;">
+            <i class="fas fa-star"></i>
+        </div>
+    </div>
+
+    <div class="d-flex flex-column align-items-start" style="max-width: 85%;">
+        <div class="bg-dark border border-secondary text-light p-3 rounded-4 rounded-top-start-0 shadow-sm w-100">
+            <div class="msg-content model text-break">
+                {{ message.content if message else content }}
+            </div>
+        </div>
+
+        <div class="mt-1 ms-1 d-flex align-items-center">
+            <small class="text-muted" style="font-size: 0.7rem;">
+                <i class="far fa-clock me-1"></i>{{ message.created_at.strftime('%H:%M') if message else 'agora' }}
+            </small>
+            
+            {% set tokens = message.tokens_used if message else tokens_used %}
+            {% if tokens %}
+            <span class="mx-2 text-muted" style="font-size: 0.7rem;">•</span>
+            <small class="text-muted" style="font-size: 0.7rem;" title="Tokens consumidos nesta resposta">
+                <i class="fas fa-coins me-1"></i>{{ tokens }} tokens
+            </small>
+            {% endif %}
+            
+            <span class="mx-2 text-muted" style="font-size: 0.7rem;">•</span>
+            <small class="text-muted" style="font-size: 0.7rem;">Gemini Gateway</small>
+        </div>
+    </div>
+</div>

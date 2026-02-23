@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}Gerenciar Cookies Web{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-0">Sessões de Cookies Web</h2>
+        <p class="text-muted">Autenticação para a API não oficial do Gemini</p>
+    </div>
+    <button type="button" class="btn btn-primary shadow-sm" data-bs-toggle="modal" data-bs-target="#addCookieModal">
+        <i class="fas fa-plus-circle me-2"></i>Importar Novo Cookie
+    </button>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3 border-0">
+                <h5 class="fw-bold mb-0 small text-uppercase text-muted">Sessões Cadastradas</h5>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light text-muted small">
+                        <tr>
+                            <th class="ps-4">Nome da Sessão</th>
+                            <th>Data de Importação</th>
+                            <th>Tamanho do JSON</th>
+                            <th class="pe-4 text-end">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cookie in cookies %}
+                        <tr>
+                            <td class="ps-4">
+                                <span class="fw-bold text-dark">{{ cookie.name }}</span>
+                                <div class="small text-muted">ID: {{ cookie.id }}</div>
+                            </td>
+                            <td>
+                                <small>{{ cookie.created_at.strftime('%d/%m/%Y %H:%M') }}</small>
+                            </td>
+                            <td>
+                                <span class="badge bg-light text-dark border">
+                                    {{ cookie.cookies_json|length if cookie.cookies_json else 0 }} chars
+                                </span>
+                            </td>
+                            <td class="pe-4 text-end">
+                                <div class="btn-group">
+                                    <button class="btn btn-sm btn-outline-secondary" onclick="viewCookie('{{ cookie.id }}')" title="Ver JSON">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-danger" onclick="confirmDelete('{{ cookie.id }}')" title="Excluir">
+                                        <i class="fas fa-trash-alt"></i>
+                                    </button>
+                                </div>
+                                <div id="json-raw-{{ cookie.id }}" style="display:none;">{{ cookie.cookies_json }}</div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" class="text-center py-5 text-muted">
+                                <i class="fas fa-cookie-bite fa-3x mb-3 opacity-25"></i>
+                                <p>Nenhuma sessão de cookie cadastrada.</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="addCookieModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form method="POST" action="{{ url_for('gemini_ui.manage_cookies') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title fw-bold">Importar Sessão Web</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label for="name" class="form-label fw-bold small">Nome Amigável</label>
+                        <input type="text" class="form-control" id="name" name="name" placeholder="Ex: Conta Pessoal - Chrome" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="cookies_json" class="form-label fw-bold small">JSON de Cookies</label>
+                        <textarea class="form-control font-monospace small" id="cookies_json" name="cookies_json" rows="8" 
+                                  placeholder='[{"domain": ".google.com", "name": "__Secure-1PSID", "value": "..."}]' required></textarea>
+                        <div class="form-text small mt-2">
+                            <i class="fas fa-info-circle me-1"></i> Cole aqui o JSON exportado do seu navegador após logar no <code>gemini.google.com</code>.
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light border-0">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary px-4">Salvar Cookies</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="viewCookieModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Conteúdo do Cookie</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-0">
+                <pre class="bg-dark text-success p-3 m-0" style="max-height: 400px; overflow-y: auto;"><code id="cookieDisplayArea"></code></pre>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function viewCookie(id) {
+        const rawJson = document.getElementById(`json-raw-${id}`).innerText;
+        try {
+            const formatted = JSON.stringify(JSON.parse(rawJson), null, 2);
+            document.getElementById('cookieDisplayArea').innerText = formatted;
+            new bootstrap.Modal(document.getElementById('viewCookieModal')).show();
+        } catch(e) {
+            document.getElementById('cookieDisplayArea').innerText = rawJson;
+            new bootstrap.Modal(document.getElementById('viewCookieModal')).show();
+        }
+    }
+
+    function confirmDelete(id) {
+        if (confirm('Atenção: Se este cookie estiver em uso por algum perfil ativo, as requisições via Web Client irão falhar. Deseja continuar?')) {
+            // Em uma implementação real, poderíamos disparar um fetch ou form aqui
+            alert('Ação de exclusão protegida. Use a interface de perfis para desvincular primeiro.');
+        }
+    }
+</script>
+{% endblock %}

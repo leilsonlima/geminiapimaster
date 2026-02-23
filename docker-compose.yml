@@ -1,0 +1,123 @@
+services:
+  # =========================================================
+  # 1. Banco de Dados Relacional (MariaDB)
+  # =========================================================
+  db:
+    image: mariadb:10.11
+    container_name: gemini_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_password_segura}
+      MYSQL_DATABASE: gemini_master_db
+      MYSQL_USER: gemini_user
+      MYSQL_PASSWORD: gemini_pass
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - gemini_network
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # =========================================================
+  # 2. Redis (Message Broker e Cache)
+  # =========================================================
+  redis:
+    image: redis:7-alpine
+    container_name: gemini_redis
+    restart: unless-stopped
+    command: redis-server --save 60 1 --loglevel warning
+    volumes:
+      - redis_data:/data
+    networks:
+      - gemini_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # =========================================================
+  # 3. Aplicação Web Principal (API e Interface Administrativa)
+  # =========================================================
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: gemini_app
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      # CORREÇÃO: Mapeando a porta 5001 do host para a 5000 do container
+      - "5001:5000"
+    volumes:
+      - ./logs:/app/logs
+    networks:
+      - gemini_network
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # =========================================================
+  # 4. Celery Worker (Processamento Assíncrono da IA)
+  # =========================================================
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: gemini_worker
+    restart: unless-stopped
+    env_file:
+      - .env
+    command: celery -A app.run.celery worker --loglevel=INFO --concurrency=4
+    volumes:
+      - ./logs:/app/logs
+    networks:
+      - gemini_network
+    depends_on:
+      app:
+        condition: service_started
+      redis:
+        condition: service_healthy
+
+  # =========================================================
+  # 5. Celery Beat (Agendador de Tarefas / Cron)
+  # =========================================================
+  beat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: gemini_beat
+    restart: unless-stopped
+    env_file:
+      - .env
+    command: celery -A app.run.celery beat --loglevel=INFO
+    volumes:
+      - ./logs:/app/logs
+    networks:
+      - gemini_network
+    depends_on:
+      worker:
+        condition: service_started
+
+# =========================================================
+# Volumes Persistentes
+# =========================================================
+volumes:
+  db_data:
+    name: gemini_db_data
+  redis_data:
+    name: gemini_redis_data
+
+# =========================================================
+# Redes Isoladas
+# =========================================================
+networks:
+  gemini_network:
+    name: gemini_internal_network
+    driver: bridge

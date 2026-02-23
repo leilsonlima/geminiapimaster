@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Editar' if client else 'Novo' }} Cliente{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        
+        <nav aria-label="breadcrumb" class="mb-4">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('admin_ui.list_clients') }}">Clientes</a></li>
+                <li class="breadcrumb-item active" aria-current="page">{{ 'Editar' if client else 'Cadastrar Novo' }}</li>
+            </ol>
+        </nav>
+
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3 border-0">
+                <h4 class="fw-bold mb-0">
+                    <i class="fas fa-user-plus me-2 text-primary"></i>
+                    {{ 'Configurações do Cliente' if client else 'Cadastrar Nova Aplicação' }}
+                </h4>
+            </div>
+            
+            <div class="card-body p-4">
+                <form method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <div class="row">
+                        <div class="col-md-7 mb-4">
+                            <label for="name" class="form-label fw-bold small">Nome da Aplicação / Empresa</label>
+                            <input type="text" class="form-control" id="name" name="name" 
+                                   value="{{ client.name if client else '' }}" 
+                                   placeholder="Ex: App Mobile Android" required>
+                            <div class="form-text small">Nome único para identificar este cliente no Gateway.</div>
+                        </div>
+
+                        <div class="col-md-5 mb-4">
+                            <label for="email" class="form-label fw-bold small">E-mail de Contato</label>
+                            <input type="email" class="form-control" id="email" name="email" 
+                                   value="{{ client.email if client else '' }}" 
+                                   placeholder="dev@empresa.com">
+                        </div>
+
+                        <hr class="my-3 opacity-10">
+
+                        <div class="col-md-6 mb-4">
+                            <label for="requests_per_minute" class="form-label fw-bold small">
+                                <i class="fas fa-tachometer-alt me-1 text-muted"></i> Rate Limit (RPM)
+                            </label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" id="requests_per_minute" name="requests_per_minute" 
+                                       value="{{ client.requests_per_minute if client else 60 }}" min="1" required>
+                                <span class="input-group-text small">req/min</span>
+                            </div>
+                            <div class="form-text small">Limite de requisições por minuto via Redis.</div>
+                        </div>
+
+                        <div class="col-md-6 mb-4">
+                            <label for="max_monthly_tokens" class="form-label fw-bold small">
+                                <i class="fas fa-coins me-1 text-muted"></i> Cota de Tokens Mensal
+                            </label>
+                            <input type="number" class="form-control" id="max_monthly_tokens" name="max_monthly_tokens" 
+                                   value="{{ client.max_monthly_tokens if client else '' }}" placeholder="Ex: 1000000">
+                            <div class="form-text small">Deixe vazio para tokens ilimitados.</div>
+                        </div>
+
+                        <div class="col-12 mb-4">
+                            <div class="form-check form-switch card p-3 bg-light border-0">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <label class="form-check-label fw-bold mb-0" for="is_active">Cliente Ativo</label>
+                                        <p class="text-muted small mb-0">Se desativado, todas as chaves deste cliente serão bloqueadas.</p>
+                                    </div>
+                                    <input class="form-check-input" type="checkbox" id="is_active" name="is_active" 
+                                           style="width: 3em; height: 1.5em;"
+                                           {{ 'checked' if not client or client.is_active }}>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 mt-4">
+                        <a href="{{ url_for('admin_ui.list_clients') }}" class="btn btn-light border px-4">Cancelar</a>
+                        <button type="submit" class="btn btn-primary px-5 fw-bold">
+                            <i class="fas fa-save me-2"></i>{{ 'Salvar Alterações' if client else 'Criar Cliente e Gerar Chave' }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            {% if not client %}
+            <div class="card-footer bg-light-subtle border-0 p-3">
+                <div class="d-flex align-items-center text-primary small">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <span>Ao criar um novo cliente, o sistema gerará automaticamente uma <strong>Chave de API Principal</strong> para ele.</span>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+    </div>
+</div>
+{% endblock %}
